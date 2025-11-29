@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>遊戯王 M∀LICE対応 2人用 ライフカウンター</title>
+    <style>
+        /* (スタイリング部分は変更なしのため省略。前回のコードに含まれています。) */
+        /* 基本スタイル */
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #1a1a2e;
+            color: white;
+            padding: 10px;
+        }
+
+        /* LP表示エリア */
+        #counter-area {
+            display: flex;
+            justify-content: space-around;
+            width: 95%;
+            margin-bottom: 20px;
+            gap: 15px;
+        }
+
+        .lp-container {
+            flex-grow: 1;
+            text-align: center;
+            border: 3px solid #66fcf1;
+            border-radius: 10px;
+            padding: 10px;
+            background-color: #242444;
+            position: relative;
+        }
+
+        .lp-title {
+            font-size: 1.2em;
+            margin-bottom: 5px;
+            color: #45a29e;
+        }
+
+        .lp-display {
+            font-size: 4em;
+            font-weight: bold;
+            padding: 10px 0;
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.2s;
+        }
+
+        /* コントロールボタンエリア */
+        #control-panel {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            width: 90%;
+            max-width: 600px;
+        }
+
+        .control-button {
+            padding: 10px 20px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, opacity 0.2s;
+            flex-grow: 1;
+        }
+
+        #turn-change-btn {
+            background-color: #3498db; /* 青 */
+            color: white;
+        }
+        #turn-change-btn:hover:not(:disabled) {
+            background-color: #2980b9;
+        }
+        
+        #reset-btn {
+            background-color: #e74c3c; /* 赤 */
+            color: white;
+        }
+        #reset-btn:hover:not(:disabled) {
+            background-color: #c0392b;
+        }
+
+        /* ショートカットボタンエリア */
+        .section-title {
+            margin-top: 15px;
+            margin-bottom: 8px;
+            font-size: 1.3em;
+            color: #c5c6c7;
+            border-bottom: 1px solid #c5c6c7;
+            padding-bottom: 3px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .malice-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 15px;
+            max-width: 800px;
+        }
+
+        .malice-button {
+            padding: 8px 12px;
+            font-size: 0.9em;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s, opacity 0.2s;
+            min-width: 60px;
+            background-color: #e67e22; /* オレンジ */
+            color: white;
+        }
+        .malice-button:hover:not(:disabled) {
+            background-color: #d35400;
+        }
+
+        #gwc-btn {
+            background-color: #2ecc71; /* 緑 */
+            color: white;
+            min-width: 120px;
+        }
+        #gwc-btn:hover:not(:disabled) {
+            background-color: #27ae60;
+        }
+
+        /* GWCモード中のM∀LICEボタンの見た目 */
+        .gwc-mode-active {
+            background-color: #f1c40f !important; /* GWCボタンが黄色に */
+            color: #333 !important;
+        }
+        .malice-button.gwc-mode-heal {
+            background-color: #9b59b6 !important; /* M∀LICEボタンが紫に */
+        }
+        .malice-button.gwc-mode-heal:hover:not(:disabled) {
+             background-color: #8e44ad !important;
+        }
+
+        /* 無効化されたボタンのスタイル */
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* 電卓モード (省略) */
+        .calculator-mode {
+            background-color: #303050;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.7);
+            display: none; 
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 350px;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+        }
+
+        .calc-input {
+            width: 90%;
+            padding: 8px;
+            font-size: 1.3em;
+            margin-bottom: 10px;
+            text-align: right;
+            border-radius: 4px;
+            border: 1px solid #45a29e;
+            background-color: #1a1a2e;
+            color: white;
+        }
+
+        .calc-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+            width: 100%;
+        }
+
+        .calc-button {
+            background-color: #5a5a7a;
+            color: white;
+            font-size: 1em;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .calc-button.operator {
+            background-color: #f39c12;
+        }
+        .calc-button.action {
+            background-color: #3498db;
+        }
+        .calc-button:hover {
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>ライフカウンター</h1>
+
+    <div id="control-panel">
+        <button id="turn-change-btn" class="control-button">🔄 ターンチェンジ</button>
+        <button id="reset-btn" class="control-button">↩️ リセット</button>
+    </div>
+    
+    <div id="counter-area">
+        <div class="lp-container" id="player1-container">
+            <div class="lp-title">YOU</div>
+            <div class="lp-display" id="lp-display-1" data-player="1">8000</div>
+            
+            <div class="calculator-mode" id="calc-mode-1">
+                <input type="text" class="calc-input" id="calc-input-1" value="0" readonly>
+                <div class="calc-buttons">
+                    <button class="calc-button" data-value="7" data-target="1">7</button>
+                    <button class="calc-button" data-value="8" data-target="1">8</button>
+                    <button class="calc-button" data-value="9" data-target="1">9</button>
+                    <button class="calc-button operator" data-op="+" data-target="1">+</button>
+
+                    <button class="calc-button" data-value="4" data-target="1">4</button>
+                    <button class="calc-button" data-value="5" data-target="1">5</button>
+                    <button class="calc-button" data-value="6" data-target="1">6</button>
+                    <button class="calc-button operator" data-op="-" data-target="1">-</button>
+
+                    <button class="calc-button" data-value="1" data-target="1">1</button>
+                    <button class="calc-button" data-value="2" data-target="1">2</button>
+                    <button class="calc-button" data-value="3" data-target="1">3</button>
+                    <button class="calc-button action" data-action="apply" data-target="1">適用</button>
+
+                    <button class="calc-button action" data-action="clear" data-target="1">C</button>
+                    <button class="calc-button" data-value="0" data-target="1">0</button>
+                    <button class="calc-button action" data-action="cancel" data-target="1">取消</button>
+                    <button class="calc-button action" data-action="half" data-target="1">1/2</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="lp-container" id="player2-container">
+            <div class="lp-title">OPPONENT</div>
+            <div class="lp-display" id="lp-display-2" data-player="2">8000</div>
+
+            <div class="calculator-mode" id="calc-mode-2">
+                <input type="text" class="calc-input" id="calc-input-2" value="0" readonly>
+                <div class="calc-buttons">
+                    <button class="calc-button" data-value="7" data-target="2">7</button>
+                    <button class="calc-button" data-value="8" data-target="2">8</button>
+                    <button class="calc-button" data-value="9" data-target="2">9</button>
+                    <button class="calc-button operator" data-op="+" data-target="2">+</button>
+
+                    <button class="calc-button" data-value="4" data-target="2">4</button>
+                    <button class="calc-button" data-value="5" data-target="2">5</button>
+                    <button class="calc-button" data-value="6" data-target="2">6</button>
+                    <button class="calc-button operator" data-op="-" data-target="2">-</button>
+
+                    <button class="calc-button" data-value="1" data-target="2">1</button>
+                    <button class="calc-button" data-value="2" data-target="2">2</button>
+                    <button class="calc-button" data-value="3" data-target="2">3</button>
+                    <button class="calc-button action" data-action="apply" data-target="2">適用</button>
+
+                    <button class="calc-button action" data-action="clear" data-target="2">C</button>
+                    <button class="calc-button" data-value="0" data-target="2">0</button>
+                    <button class="calc-button action" data-action="cancel" data-target="2">取消</button>
+                    <button class="calc-button action" data-action="half" data-target="2">1/2</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="section-title">💀 GWC / M∀LICE ショートカット (自分用)</h2>
+    <div class="malice-group">
+        <button id="gwc-btn" class="malice-button">⚙️ GWCモード</button>
+    </div>
+    <div class="malice-group">
+        <button class="malice-button malice-cost" data-cost="300" data-heal="1200">①</button>
+        <button class="malice-button malice-cost" data-cost="300" data-heal="900">②</button>
+        <button class="malice-button malice-cost" data-cost="300" data-heal="1500">③</button>
+        <button class="malice-button malice-cost" data-cost="300" data-heal="600">④</button>
+        <button class="malice-button malice-cost" data-cost="900" data-heal="2300">⑤</button>
+        <button class="malice-button malice-cost" data-cost="900" data-heal="2300">⑥</button>
+        <button class="malice-button malice-cost" data-cost="900" data-heal="2500">⑦</button>
+    </div>
+
+    <script>
+        // JavaScript ロジック
+        const PLAYER_SELF = 1;
+        const INITIAL_LP = 8000;
+
+        let lp = { 1: INITIAL_LP, 2: INITIAL_LP };
+        let calcState = {
+            1: { isMode: false, value: '0', op: null, firstOperand: null },
+            2: { isMode: false, value: '0', op: null, firstOperand: null }
+        };
+        let isGWCMode = false;
+        
+        // ★★★ 追記: 無効化されたM∀LICEボタンを記録するSet ★★★
+        let disabledMaliceButtons = new Set(); 
+
+        // DOM要素
+        const lpDisplays = { 1: document.getElementById('lp-display-1'), 2: document.getElementById('lp-display-2') };
+        const calcModes = { 1: document.getElementById('calc-mode-1'), 2: document.getElementById('calc-mode-2') };
+        const calcInputs = { 1: document.getElementById('calc-input-1'), 2: document.getElementById('calc-input-2') };
+        const maliceButtons = document.querySelectorAll('.malice-cost');
+        const gwcButton = document.getElementById('gwc-btn');
+        const turnChangeButton = document.getElementById('turn-change-btn');
+        const resetButton = document.getElementById('reset-btn');
+        const allShortcutButtons = document.querySelectorAll('.malice-cost, #gwc-btn'); 
+        const calcButtons = document.querySelectorAll('.calc-button');
+
+        // LP表示の更新
+        function updateLPDisplay(player) {
+            lpDisplays[player].textContent = lp[player].toLocaleString();
+        }
+
+        // LPの加算・減算処理
+        function adjustLP(player, amount) {
+            if (calcState[player].isMode) return;
+            lp[player] = Math.max(0, lp[player] + amount);
+            updateLPDisplay(player);
+        }
+
+        // --- GWCモードの切り替えを修正 ---
+        function toggleGWCMode(enter) {
+            isGWCMode = enter;
+            
+            maliceButtons.forEach(btn => {
+                if (enter) {
+                    btn.classList.add('gwc-mode-heal');
+                    
+                    // GWCモードに入る時: 無効化されているボタンを一時的に有効化
+                    if (btn.disabled) {
+                        disabledMaliceButtons.add(btn); // 無効化されていたことを記録
+                        btn.disabled = false;
+                    }
+                } else {
+                    btn.classList.remove('gwc-mode-heal');
+                    
+                    // GWCモードから出る時: 一時的に有効化されていたボタンを元に戻す
+                    if (disabledMaliceButtons.has(btn)) {
+                        btn.disabled = true;
+                        // disabledMaliceButtons.delete(btn); // ターンチェンジ/リセットでクリアするので残しておく
+                    }
+                }
+            });
+
+            if (enter) {
+                gwcButton.classList.add('gwc-mode-active');
+            } else {
+                gwcButton.classList.remove('gwc-mode-active');
+            }
+        }
+
+        gwcButton.addEventListener('click', () => {
+            if (gwcButton.disabled) return;
+            
+            if (isGWCMode) {
+                toggleGWCMode(false); // GWCモード解除
+            } else {
+                toggleGWCMode(true); // GWCモードへ移行
+            }
+        });
+
+        // --- M∀LICE / GWC ショートカットの実行を修正 ---
+
+        maliceButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                if (calcState[PLAYER_SELF].isMode) return;
+                
+                const cost = parseInt(button.getAttribute('data-cost'));
+                const heal = parseInt(button.getAttribute('data-heal'));
+
+                if (isGWCMode) {
+                    // GWCモード中の処理: LP回復（ボタンのdisabled状態に関わらず実行可能）
+                    
+                    adjustLP(PLAYER_SELF, heal);
+                    console.log(`GWC効果: P${PLAYER_SELF} +${heal}`);
+                    
+                    // 実行後、GWCモードを解除し、GWCボタンを無効化
+                    toggleGWCMode(false); 
+                    gwcButton.disabled = true; 
+
+                } else if (!button.disabled) {
+                    // 通常時の処理: LP支払い (ボタンが有効な場合のみ実行)
+                    
+                    adjustLP(PLAYER_SELF, -cost);
+                    console.log(`M∀LICE帰還: P${PLAYER_SELF} -${cost}`);
+                    
+                    // 実行後、そのボタンを無効化し、記録
+                    button.disabled = true;
+                    disabledMaliceButtons.add(button); // 無効化されたボタンを記録
+                }
+            });
+        });
+
+        // --- ターンチェンジ/リセットを修正 ---
+
+        function enableAllButtons() {
+            // すべてのボタンの無効化を解除
+            allShortcutButtons.forEach(btn => {
+                btn.disabled = false;
+            });
+            // 記録もクリア
+            disabledMaliceButtons.clear(); 
+            
+            if (isGWCMode) toggleGWCMode(false);
+        }
+
+        turnChangeButton.addEventListener('click', () => {
+            enableAllButtons();
+            console.log('ターンチェンジ: M∀LICE/GWCボタンをリセット');
+        });
+
+        resetButton.addEventListener('click', () => {
+            enableAllButtons();
+            lp[1] = INITIAL_LP;
+            lp[2] = INITIAL_LP;
+            updateLPDisplay(1);
+            updateLPDisplay(2);
+            console.log('リセット: LPを8000に、M∀LICE/GWCボタンをリセット');
+        });
+
+        // --- 電卓モードの切り替え (変更なし) ---
+        function toggleCalculatorMode(player, enter) {
+            calcState[player].isMode = enter;
+            calcModes[player].style.display = enter ? 'flex' : 'none';
+            lpDisplays[player].style.cursor = enter ? 'default' : 'pointer';
+
+            if (!enter) {
+                calcState[player].value = '0';
+                calcState[player].op = null;
+                calcState[player].firstOperand = null;
+                calcInputs[player].value = '0';
+            } else {
+                calcState[player].firstOperand = lp[player];
+                calcInputs[player].value = lp[player].toString();
+            }
+        }
+
+        lpDisplays[1].addEventListener('click', () => {
+            if (!calcState[1].isMode) toggleCalculatorMode(1, true);
+        });
+        lpDisplays[2].addEventListener('click', () => {
+            if (!calcState[2].isMode) toggleCalculatorMode(2, true);
+        });
+
+        // --- 電卓ロジック (変更なし) ---
+        calcButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const player = parseInt(button.getAttribute('data-target'));
+                if (!calcState[player].isMode) return;
+
+                const state = calcState[player];
+                const value = button.getAttribute('data-value');
+                const op = button.getAttribute('data-op');
+                const action = button.getAttribute('data-action');
+                let currentInput = calcInputs[player].value;
+
+                if (value !== null) {
+                    if (state.value === '0' || state.value === null) {
+                        state.value = value;
+                        calcInputs[player].value = value;
+                    } else if (currentInput === state.firstOperand.toLocaleString() && state.op !== null) {
+                        state.value = value;
+                        calcInputs[player].value = value;
+                    } else {
+                        state.value += value;
+                        calcInputs[player].value = state.value;
+                    }
+
+                } else if (op !== null) {
+                    if (state.op !== null && state.value !== '0') {
+                        let result = state.firstOperand;
+                        const secondOperand = parseFloat(state.value);
+
+                        if (state.op === '+') {
+                            result += secondOperand;
+                        } else if (state.op === '-') {
+                            result -= secondOperand;
+                        }
+
+                        state.firstOperand = Math.max(0, result);
+                        state.value = null;
+                    }
+                    state.op = op;
+                    if (state.firstOperand === null) {
+                         state.firstOperand = lp[player];
+                    }
+                    
+                    calcInputs[player].value = state.firstOperand.toLocaleString() + ' ' + state.op;
+
+                } else if (action !== null) {
+                    if (action === 'clear') {
+                        state.value = '0';
+                        state.op = null;
+                        state.firstOperand = lp[player];
+                        calcInputs[player].value = state.firstOperand.toString();
+
+                    } else if (action === 'cancel') {
+                        toggleCalculatorMode(player, false);
+
+                    } else if (action === 'apply') {
+                        if (state.op !== null && state.value !== null) {
+                            let result = state.firstOperand;
+                            const secondOperand = parseFloat(state.value);
+
+                            if (state.op === '+') {
+                                result += secondOperand;
+                            } else if (state.op === '-') {
+                                result -= secondOperand;
+                            }
+                            
+                            lp[player] = Math.max(0, result);
+                        } else if (state.value !== '0' && state.value !== null) {
+                            lp[player] = Math.max(0, parseFloat(state.value));
+                        }
+                        
+                        updateLPDisplay(player);
+                        toggleCalculatorMode(player, false);
+
+                    } else if (action === 'half') {
+                        const valueToHalf = parseFloat(state.value !== '0' && state.value !== null ? state.value : lp[player]);
+                        if (!isNaN(valueToHalf)) {
+                            const halvedValue = Math.ceil(valueToHalf / 2);
+                            state.value = halvedValue.toString();
+                            calcInputs[player].value = state.value;
+                        }
+                    }
+                }
+            });
+        });
+
+        // 初期表示
+        updateLPDisplay(1);
+        updateLPDisplay(2);
+    </script>
+
+</body>
+</html>
